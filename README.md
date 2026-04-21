@@ -8,21 +8,23 @@
 ./scripts/cleanup_tmp.sh
 ./scripts/cleanup_tmp.sh /path/to/scan
 ./scripts/cleanup_tmp.sh --dry-run /path/to/scan
+./scripts/cleanup_tmp.sh --log-file /tmp/cleanup.log /path/to/scan
 ./scripts/cleanup_tmp.sh --verbose /path/to/scan
 ```
 
 ## Options
 
 - `-n`, `--dry-run`: list matching files without deleting them
+- `--log-file PATH`: write logs to `PATH` instead of `./cleanup_tmp.log`
 - `-v`, `--verbose`: print additional progress details while logging
 - `-h`, `--help`: print usage information
 
 ## Logging
 
-The script writes timestamped log entries to `cleanup_tmp.log` by default. You can override the target path with the `LOGFILE` environment variable:
+The script writes timestamped log entries to `./cleanup_tmp.log` by default, relative to the current working directory. You can override the target path with `--log-file PATH`:
 
 ```bash
-LOGFILE=/tmp/cleanup.log ./scripts/cleanup_tmp.sh --dry-run
+./scripts/cleanup_tmp.sh --dry-run --log-file /tmp/cleanup.log
 ```
 
 ## Behavior

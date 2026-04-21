@@ -23,20 +23,23 @@ teardown() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"Usage:"* ]]
   [[ "$output" == *"--dry-run"* ]]
+  [[ "$output" == *"--log-file PATH"* ]]
   [[ "$output" == *"effectively empty directories"* ]]
 }
 
 @test "default invocation scans current directory" {
   # Running from inside the target directory is the no-argument UX we want to
-  # preserve, so this verifies the default `.` start path.
+  # preserve, so this verifies the default `.` start path and cwd logfile path.
   touch "$TEST_DIR/a.tmp"
+  DEFAULT_LOGFILE="$TEST_DIR/cleanup_tmp.log"
 
   pushd "$TEST_DIR" >/dev/null
-  run env LOGFILE="$LOGFILE" "$SCRIPT"
+  run "$SCRIPT"
   popd >/dev/null
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/a.tmp" ]
+  [ -f "$DEFAULT_LOGFILE" ]
   [[ "$output" == *"Scanning '.'"* ]]
 }
 
@@ -45,7 +48,7 @@ teardown() {
   # point for automation and shell aliases.
   touch "$TEST_DIR/target.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/target.tmp" ]
@@ -58,7 +61,7 @@ teardown() {
   touch "$TEST_DIR/keep.tmp"
   mkdir "$TEST_DIR/empty-dir"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" --dry-run "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" --dry-run "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ -e "$TEST_DIR/keep.tmp" ]
@@ -72,7 +75,7 @@ teardown() {
   # Basic regression guard for the original feature set.
   printf 'content' > "$TEST_DIR/file.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/file.tmp" ]
@@ -82,7 +85,7 @@ teardown() {
   # Zero-byte deletion is independent of filename extension.
   : > "$TEST_DIR/empty.log"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/empty.log" ]
@@ -93,7 +96,7 @@ teardown() {
   # is still selective.
   printf 'content' > "$TEST_DIR/keep.txt"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ -e "$TEST_DIR/keep.txt" ]
@@ -103,7 +106,7 @@ teardown() {
   # This specifically protects the NUL-delimited `find`/`read` plumbing.
   touch "$TEST_DIR/file with spaces.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/file with spaces.tmp" ]
@@ -111,7 +114,7 @@ teardown() {
 
 @test "invalid directory exits non-zero" {
   # Exit codes matter for automation, so invalid input gets its own assertion.
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR/does-not-exist"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR/does-not-exist"
 
   [ "$status" -eq 3 ]
   [[ "$output" == *"is not a directory"* ]]
@@ -119,10 +122,19 @@ teardown() {
 
 @test "unknown flag exits non-zero" {
   # Argument parsing should fail loudly rather than silently ignoring typos.
-  run env LOGFILE="$LOGFILE" "$SCRIPT" --wat
+  run "$SCRIPT" --log-file "$LOGFILE" --wat
 
   [ "$status" -eq 2 ]
   [[ "$output" == *"Unknown option: --wat"* ]]
+}
+
+@test "--log-file without a value exits non-zero" {
+  # Missing option values should be rejected through the same invalid-usage path
+  # as other CLI mistakes.
+  run "$SCRIPT" --log-file
+
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Option --log-file requires a path argument"* ]]
 }
 
 @test "summary shows correct file count" {
@@ -132,7 +144,7 @@ teardown() {
   : > "$TEST_DIR/b.zero"
   mkdir "$TEST_DIR/empty-dir"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" --dry-run "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" --dry-run "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"Would delete 2 file(s) and 1 directory"* ]]
@@ -144,7 +156,7 @@ teardown() {
   mkdir "$TEST_DIR/work"
   touch "$TEST_DIR/work/file.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -e "$TEST_DIR/work/file.tmp" ]
@@ -157,7 +169,7 @@ teardown() {
   # accidentally mutate the tree during preview mode.
   mkdir "$TEST_DIR/empty-dir"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" --dry-run "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" --dry-run "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ -d "$TEST_DIR/empty-dir" ]
@@ -170,7 +182,7 @@ teardown() {
   mkdir "$TEST_DIR/mac-noise"
   printf 'noise' > "$TEST_DIR/mac-noise/.DS_Store"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -d "$TEST_DIR/mac-noise" ]
@@ -182,7 +194,7 @@ teardown() {
   mkdir -p "$TEST_DIR/notebook/.ipynb_checkpoints"
   printf 'checkpoint' > "$TEST_DIR/notebook/.ipynb_checkpoints/session.ipynb"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -d "$TEST_DIR/notebook" ]
@@ -195,7 +207,7 @@ teardown() {
   printf 'noise' > "$TEST_DIR/project/.DS_Store"
   printf 'checkpoint' > "$TEST_DIR/project/.ipynb_checkpoints/session.ipynb"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ -d "$TEST_DIR/project" ]
@@ -207,7 +219,7 @@ teardown() {
   mkdir -p "$TEST_DIR/parent/child"
   touch "$TEST_DIR/parent/child/remove.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ ! -d "$TEST_DIR/parent/child" ]
@@ -218,7 +230,7 @@ teardown() {
   # Logging is part of the script's operating model, not just a side effect.
   touch "$TEST_DIR/logged.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [ -f "$LOGFILE" ]
@@ -229,7 +241,7 @@ teardown() {
   # Verbose mode should add terminal visibility without changing the log stream.
   touch "$TEST_DIR/verbose.tmp"
 
-  run env LOGFILE="$LOGFILE" "$SCRIPT" --verbose "$TEST_DIR"
+  run "$SCRIPT" --log-file "$LOGFILE" --verbose "$TEST_DIR"
 
   [ "$status" -eq 0 ]
   [[ "$output" == *"Using logfile:"* ]]

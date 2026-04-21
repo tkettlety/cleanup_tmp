@@ -7,6 +7,7 @@
 #
 # Options:
 #   -n, --dry-run   Show what would be deleted, but do not remove anything
+#   --log-file PATH Write logs to PATH instead of ./cleanup_tmp.log
 #   -v, --verbose   Print additional progress details to the terminal
 #   -h, --help      Print this help
 
@@ -30,7 +31,7 @@ readonly EXIT_INVALID_DIR=3
 dry_run=false
 verbose=false
 start_dir="$DEFAULT_START_DIR"
-LOGFILE="${LOGFILE:-$DEFAULT_LOGFILE}"
+logfile="$DEFAULT_LOGFILE"
 deleted_dir_count=0
 
 show_help() {
@@ -44,6 +45,7 @@ are treated as empty.
 
 Options:
   -n, --dry-run   Show what would be deleted, but do not remove anything
+  --log-file PATH Write logs to PATH instead of ./cleanup_tmp.log
   -v, --verbose   Print additional progress details to the terminal
   -h, --help      Print this help
 EOF
@@ -54,9 +56,9 @@ timestamp() {
 }
 
 log_line() {
-  # Keep the logfile machine-readable enough for quick grep/debugging later.
+  # Keep the selected logfile machine-readable enough for quick grep/debugging later.
   local message=$1
-  printf '[%s] %s\n' "$(timestamp)" "$message" >> "$LOGFILE"
+  printf '[%s] %s\n' "$(timestamp)" "$message" >> "$logfile"
 }
 
 log_info() {
@@ -107,6 +109,15 @@ parse_args() {
       -v|--verbose)
         verbose=true
         ;;
+      --log-file)
+        if [[ $# -lt 2 ]]; then
+          log_error "Option --log-file requires a path argument"
+          show_help >&2
+          exit "$EXIT_INVALID_USAGE"
+        fi
+        logfile=$2
+        shift
+        ;;
       -h|--help)
         show_help
         exit 0
@@ -150,9 +161,9 @@ validate_start_dir() {
 }
 
 setup_logging() {
-  # Truncate the logfile on each run so every execution has a clean timeline.
-  : > "$LOGFILE"
-  log_verbose "Using logfile: $LOGFILE"
+  # Truncate the chosen logfile on each run so every execution has a clean timeline.
+  : > "$logfile"
+  log_verbose "Using logfile: $logfile"
 }
 
 find_matching_files() {
