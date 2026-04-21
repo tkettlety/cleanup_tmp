@@ -1,6 +1,6 @@
 # cleanup_tmp
 
-`cleanup_tmp.sh` deletes files ending in `*.tmp` and any zero-byte files found under a directory tree. The script is written in Bash, keeps a timestamped logfile, and supports a dry-run mode for safe inspection before deletion.
+`cleanup_tmp.sh` deletes files ending in `*.tmp`, any zero-byte files found under a directory tree, and directories that are effectively empty after cleanup. The script is written in Bash, keeps a timestamped logfile, and supports a dry-run mode for safe inspection before deletion.
 
 ## Usage
 
@@ -30,6 +30,8 @@ LOGFILE=/tmp/cleanup.log ./scripts/cleanup_tmp.sh --dry-run
 - Scans recursively from the selected start directory
 - Deletes files that match `*.tmp`
 - Deletes files with size `0`
+- Removes directories that contain no real content after cleanup
+- Treats `.DS_Store` files and `.ipynb_checkpoints` directories as ignorable noise when deciding whether a directory is empty
 - Handles filenames safely by using NUL-delimited `find` output
 - Uses `find -size 0` and a dedicated `stat` helper for GNU/Linux and macOS/BSD compatibility
 
@@ -50,6 +52,8 @@ The tests create their own temporary directories and validate:
 - dry-run behavior
 - deletion of `.tmp` files
 - deletion of zero-byte files
+- removal of empty directories, including nested directories
+- ignoring `.DS_Store` and `.ipynb_checkpoints` when checking directory emptiness
 - preservation of non-matching files
 - handling of filenames with spaces
 - invalid argument handling
