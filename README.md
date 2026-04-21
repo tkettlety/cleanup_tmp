@@ -1,6 +1,6 @@
 # cleanup_tmp
 
-`cleanup_tmp.sh` deletes files ending in `*.tmp`, any zero-byte files found under a directory tree, and directories that are effectively empty after cleanup. The script is written in Bash, keeps a timestamped logfile, and supports a dry-run mode for safe inspection before deletion.
+`cleanup_tmp.sh` deletes files ending in `*.tmp`, any zero-byte files found under a directory tree, and directories that are effectively empty after cleanup. The script is written in Bash, appends timestamped entries to a logfile, and supports a dry-run mode for safe inspection before deletion.
 
 ## Usage
 
@@ -21,7 +21,7 @@
 
 ## Logging
 
-The script writes timestamped log entries to `./cleanup_tmp.log` by default, relative to the current working directory. You can override the target path with `--log-file PATH`:
+The script appends timestamped log entries to `./cleanup_tmp.log` by default, relative to the current working directory. Existing log contents are preserved across runs. You can override the target path with `--log-file PATH`:
 
 ```bash
 ./scripts/cleanup_tmp.sh --dry-run --log-file /tmp/cleanup.log

@@ -161,8 +161,8 @@ validate_start_dir() {
 }
 
 setup_logging() {
-  # Truncate the chosen logfile on each run so every execution has a clean timeline.
-  : > "$logfile"
+  # Touch the chosen logfile up front so logging failures surface before cleanup starts.
+  : >> "$logfile"
   log_verbose "Using logfile: $logfile"
 }
 
@@ -186,8 +186,8 @@ get_file_size() {
 delete_file() {
   local file=$1
 
-  # Dry-run uses the same logging path as real deletion so operators can diff
-  # intent vs execution without learning two output formats.
+  # Dry-run writes to the same logfile as real deletion so all run history stays
+  # in one place regardless of execution mode.
   if $dry_run; then
     log_info "$file"
     return 0

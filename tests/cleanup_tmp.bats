@@ -237,6 +237,19 @@ teardown() {
   grep -Eq '^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\]' "$LOGFILE"
 }
 
+@test "logfile preserves existing content and appends new entries" {
+  # Appending keeps run history intact, so old content should survive alongside
+  # newly written lines from the current execution.
+  printf 'existing log line\n' > "$LOGFILE"
+  touch "$TEST_DIR/appended.tmp"
+
+  run "$SCRIPT" --log-file "$LOGFILE" "$TEST_DIR"
+
+  [ "$status" -eq 0 ]
+  grep -F "existing log line" "$LOGFILE"
+  grep -F "$TEST_DIR/appended.tmp" "$LOGFILE"
+}
+
 @test "verbose mode logs while printing to terminal" {
   # Verbose mode should add terminal visibility without changing the log stream.
   touch "$TEST_DIR/verbose.tmp"
